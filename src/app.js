@@ -33,7 +33,7 @@ const THEMES = {
   ocean: { name: 'Biru Laut', top: '#075985', swatch: 'linear-gradient(135deg,#075985,#0ea5e9)', chart: ['#0369a1', '#f59e0b', '#0ea5e9', '#e11d48', '#6366f1'] },
   sunset: { name: 'Sunset Coral', top: '#c2410c', swatch: 'linear-gradient(135deg,#f97316,#be123c)', chart: ['#e2552d', '#2563eb', '#f59e0b', '#be123c', '#9333ea'] },
 };
-const theme = () => THEMES[state.theme] ?? THEMES.navy;
+const theme = () => THEMES[state.theme] ?? THEMES.noir;
 const catIcon = (id) => allCats().find((c) => c.id === id)?.icon
   ?? [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].find((c) => c.id === id)?.icon ?? '📦';
 
@@ -426,7 +426,7 @@ function renderSettings() {
   return `<section class="card">
       <h2>Tema</h2>
       <div class="themes">
-        ${Object.entries(THEMES).map(([id, t]) => `<button class="theme-opt ${(state.theme ?? 'navy') === id ? 'on' : ''}" data-theme-pick="${id}">
+        ${Object.entries(THEMES).map(([id, t]) => `<button class="theme-opt ${(state.theme ?? 'noir') === id ? 'on' : ''}" data-theme-pick="${id}">
           <i style="background:${t.swatch}"></i>${esc(t.name)}</button>`).join('')}
       </div>
     </section>
@@ -463,7 +463,7 @@ function renderSettings() {
 
 // ---------- render & events ----------
 function render() {
-  document.documentElement.dataset.theme = state.theme ?? 'navy';
+  document.documentElement.dataset.theme = state.theme ?? 'noir';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme().top);
   $('#month-label').textContent = monthLabel(ui.month);
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === ui.tab));

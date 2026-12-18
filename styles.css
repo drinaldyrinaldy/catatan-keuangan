@@ -177,3 +177,50 @@ dialog h3 { margin: 0 0 12px; }
   font-size: 14px; transition: .2s; max-width: 90vw;
 }
 #toast.show { opacity: 1; transform: translateX(-50%); }
+
+/* ---------- tampilan v2 ---------- */
+.hero {
+  background: linear-gradient(135deg, #0f766e, #115e59 55%, #134e4a);
+  color: #fff; border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, .25);
+}
+.hero small { opacity: .8; }
+.hero-amount { font-size: 30px; font-weight: 700; letter-spacing: -.01em; margin: 2px 0; }
+.hero-sub { font-size: 13px; opacity: .8; }
+
+.logo {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 11px; font-weight: 800; overflow: hidden; letter-spacing: -.02em;
+}
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 4px; }
+
+.accounts { grid-template-columns: repeat(2, 1fr); }
+.account { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.account b { font-size: 14px; }
+
+.donut-wrap { display: flex; align-items: center; gap: 14px; }
+.donut { width: 132px; height: 132px; flex: none; }
+.donut-small { font-size: 11px; fill: var(--muted); }
+.donut-big { font-size: 20px; font-weight: 700; fill: var(--text); }
+.legend { flex: 1; display: grid; gap: 8px; min-width: 0; }
+.legend div { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: center; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+.legend span { color: var(--muted); font-size: 13px; }
+.legend b { grid-column: 2; font-size: 15px; }
+.legend .legend-net { grid-template-columns: 1fr; border-top: 1px solid var(--line); padding-top: 8px; }
+.legend .legend-net b { grid-column: 1; }
+
+.top-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.top-row:last-child { margin-bottom: 0; }
+.top-body { flex: 1; min-width: 0; }
+.top-body .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.top-body small { color: var(--muted); font-size: 12px; }
+.top-body .bar { margin: 5px 0 3px; }
+
+.tx-icon {
+  flex: none; width: 36px; height: 36px; border-radius: 11px; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 18px; background: var(--bg);
+}
+.tx-icon.transfer { color: var(--transfer); font-weight: 700; }
+.tx-list li { align-items: center; }
+.tx-main { flex: 1; }

@@ -1,4 +1,5 @@
 import { parseTransaction, learnCategory } from './parser.js';
+import { ACCOUNTS, INCOME_CATEGORIES, EXPENSE_CATEGORIES } from './data.js';
 import {
   load, save, newId, monthKey, balances, monthSummary, budgetStatus, exportJson, importJson,
 } from './store.js';
@@ -26,6 +27,27 @@ const rp = (n) => (n < 0 ? '-' : '') + 'Rp' + Math.abs(Math.round(n || 0)).toLoc
 const accName = (id) => state.accounts.find((a) => a.id === id)?.name ?? '?';
 const allCats = () => [...state.incomeCategories, ...state.expenseCategories];
 const catName = (id) => allCats().find((c) => c.id === id)?.name ?? '-';
+const CHART_COLORS = ['#0f766e', '#2563eb', '#d97706', '#db2777', '#7c3aed'];
+const catIcon = (id) => allCats().find((c) => c.id === id)?.icon
+  ?? [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].find((c) => c.id === id)?.icon ?? '📦';
+
+function hashColor(str) {
+  let h = 0;
+  for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 55% 42%)`;
+}
+
+// Logo akun: lencana warna khas bank, ditimpa logo asli (favicon situsnya) kalau berhasil dimuat.
+function accLogo(acc, size = 36) {
+  const logo = acc.logo ?? ACCOUNTS.find((a) => a.id === acc.id)?.logo
+    ?? { bg: hashColor(acc.name), fg: '#fff', text: acc.name.slice(0, 2).toUpperCase() };
+  const img = logo.domain
+    ? `<img src="https://www.google.com/s2/favicons?domain=${logo.domain}&sz=128" alt="" loading="lazy" onload="this.naturalWidth<32?this.remove():this.parentNode.classList.add('has-img')" onerror="this.remove()">`
+    : '';
+  const fs = logo.text.length > 2 ? size * 0.3 : size * 0.4;
+  return `<span class="logo" style="width:${size}px;height:${size}px;background:${logo.bg};color:${logo.fg};font-size:${fs}px">${esc(logo.text)}${img}</span>`;
+}
+
 const monthLabel = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 const dayLabel = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -59,7 +81,9 @@ function txLine(t) {
   const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '';
   const title = t.type === 'transfer' ? `Transfer ${accName(t.fromAccountId)} → ${accName(t.toAccountId)}` : catName(t.categoryId);
   const sub = t.type === 'transfer' ? esc(t.note) : `${esc(accName(t.accountId))} · ${esc(t.note)}`;
+  const icon = t.type === 'transfer' ? '⇄' : catIcon(t.categoryId);
   return `<li data-id="${t.id}">
+    <span class="tx-icon ${t.type}">${icon}</span>
     <div class="tx-main"><div>${esc(title)}</div><small>${sub}</small></div>
     <div class="tx-amount ${t.type}">${sign}${rp(t.amount)}</div>
   </li>`;
@@ -95,6 +119,27 @@ function budgetWarning(f, ignoreId) {
 }
 
 // ---------- beranda ----------
+function donut(income, expense) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const total = income + expense;
+  const incLen = total ? (income / total) * c : 0;
+  const gap = total && income && expense ? 3 : 0;
+  const ring = total
+    ? `<circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--income)" stroke-width="18"
+         stroke-dasharray="${Math.max(incLen - gap, 0)} ${c}" transform="rotate(-90 70 70)"/>
+       <circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--expense)" stroke-width="18"
+         stroke-dasharray="${Math.max(c - incLen - gap, 0)} ${c}" stroke-dashoffset="${-incLen}" transform="rotate(-90 70 70)"/>`
+    : '';
+  const used = income ? Math.round((expense / income) * 100) : null;
+  return `<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Pemasukan ${rp(income)}, pengeluaran ${rp(expense)}">
+    <circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="18"/>
+    ${ring}
+    <text x="70" y="64" text-anchor="middle" class="donut-small">${total ? 'Terpakai' : 'Belum ada'}</text>
+    <text x="70" y="84" text-anchor="middle" class="donut-big">${total ? (used === null ? '—' : `${used}%`) : 'data'}</text>
+  </svg>`;
+}
+
 function renderHome() {
   const bal = balances(state);
   const sum = monthSummary(state, ui.month);
@@ -104,36 +149,52 @@ function renderHome() {
   const maxCat = topCats[0]?.[1] ?? 1;
 
   return `
+  <section class="hero">
+    <small>Total saldo</small>
+    <div class="hero-amount">${rp(total)}</div>
+    <div class="hero-sub">${state.accounts.length} akun · ${esc(monthLabel(ui.month))}</div>
+  </section>
+
   ${state.setupDone ? '' : `<div class="card"><div class="alert warn">Isi saldo awal tiap akun dulu biar saldonya akurat.</div>
     <p class="actions" style="margin:10px 0 0"><button class="btn" data-goto="settings">Isi saldo awal</button>
     <button class="btn ghost" data-action="skip-setup">Nanti saja</button></p></div>`}
+
   <section class="card composer">
     <textarea id="input" rows="2" placeholder='Contoh: beli makan di solaria 20rb dari BCA' enterkeyhint="done">${esc(ui.draft.text)}</textarea>
-    <p class="hint">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat.</p>
+    <p class="hint">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter.</p>
     <div id="preview"></div>
   </section>
 
   <section class="card">
-    <h2>${esc(monthLabel(ui.month))}</h2>
-    <div class="summary">
-      <div><small>Pemasukan</small><b class="income">${rp(sum.income)}</b></div>
-      <div><small>Pengeluaran</small><b class="expense">${rp(sum.expense)}</b></div>
-      <div><small>Selisih</small><b class="${sum.net >= 0 ? 'income' : 'expense'}">${rp(sum.net)}</b></div>
+    <h2>Pemasukan vs pengeluaran</h2>
+    <div class="donut-wrap">
+      ${donut(sum.income, sum.expense)}
+      <div class="legend">
+        <div><i style="background:var(--income)"></i><span>Pemasukan</span><b class="income">${rp(sum.income)}</b></div>
+        <div><i style="background:var(--expense)"></i><span>Pengeluaran</span><b class="expense">${rp(sum.expense)}</b></div>
+        <div class="legend-net"><span>Selisih</span><b class="${sum.net >= 0 ? 'income' : 'expense'}">${sum.net > 0 ? '+' : ''}${rp(sum.net)}</b></div>
+      </div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Saldo</h2>
-    <div class="accounts">
-      ${state.accounts.map((a) => `<div class="account"><small>${esc(a.name)}</small><b class="${bal[a.id] < 0 ? 'expense' : ''}">${rp(bal[a.id])}</b></div>`).join('')}
-    </div>
-    <div class="total"><span>Total</span><span>${rp(total)}</span></div>
+    <h2>5 pengeluaran terbanyak</h2>
+    ${topCats.length ? topCats.map(([id, v], i) => `<div class="top-row">
+        <span class="tx-icon">${catIcon(id)}</span>
+        <div class="top-body">
+          <div class="top"><span>${esc(catName(id))}</span><b>${rp(v)}</b></div>
+          <div class="bar"><i style="width:${(v / maxCat) * 100}%;background:${CHART_COLORS[i]}"></i></div>
+          <small>${Math.round((v / sum.expense) * 100)}% dari total pengeluaran</small>
+        </div>
+      </div>`).join('') : '<p class="empty">Belum ada pengeluaran bulan ini.</p>'}
   </section>
 
-  ${topCats.length ? `<section class="card"><h2>Pengeluaran terbesar</h2>
-    ${topCats.map(([id, v]) => `<div class="budget-row"><div class="top"><span>${esc(catName(id))}</span><span>${rp(v)}</span></div>
-      <div class="bar"><i class="neutral" style="width:${(v / maxCat) * 100}%"></i></div></div>`).join('')}
-  </section>` : ''}
+  <section class="card">
+    <h2>Akun</h2>
+    <div class="accounts">
+      ${state.accounts.map((a) => `<div class="account">${accLogo(a)}<div><small>${esc(a.name)}</small><b class="${bal[a.id] < 0 ? 'expense' : ''}">${rp(bal[a.id])}</b></div></div>`).join('')}
+    </div>
+  </section>
 
   <section class="card">
     <h2>Terakhir dicatat</h2>

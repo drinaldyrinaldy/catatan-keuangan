@@ -1,4 +1,5 @@
 import { parseTransaction, learnCategory } from './parser.js';
+import { receiptToSentence } from './receipt.js';
 import { ACCOUNTS, INCOME_CATEGORIES, EXPENSE_CATEGORIES } from './data.js';
 import {
   load, save, newId, monthKey, balances, monthSummary, budgetStatus, exportJson, importJson,
@@ -167,8 +168,11 @@ function renderHome() {
     <button class="btn ghost" data-action="skip-setup">Nanti saja</button></p></div>`}
 
   <section class="card composer">
-    <textarea id="input" rows="2" placeholder='Contoh: beli makan di solaria 20rb dari BCA' enterkeyhint="done">${esc(ui.draft.text)}</textarea>
-    <p class="hint">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter.</p>
+    <div class="composer-row">
+      <textarea id="input" rows="2" placeholder='Contoh: beli makan di solaria 20rb dari BCA' enterkeyhint="done">${esc(ui.draft.text)}</textarea>
+      <label class="cam-btn" aria-label="Scan struk" title="Scan struk">📷<input type="file" id="scan-input" accept="image/*" capture="environment" hidden></label>
+    </div>
+    <p class="hint" id="scan-status">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter. Atau ketuk 📷 untuk scan struk.</p>
     <div id="preview"></div>
   </section>
 
@@ -285,6 +289,35 @@ function saveDraft() {
   toast(`Tersimpan: ${tx.type === 'transfer' ? 'Transfer' : catName(tx.categoryId)} ${rp(tx.amount)}`);
   render();
   $('#input')?.focus();
+}
+
+let scanning = false;
+async function handleScan(file) {
+  if (scanning) return;
+  scanning = true;
+  const status = () => $('#scan-status');
+  const label = { 'loading tesseract core': 'Memuat pembaca struk', 'loading language traineddata': 'Memuat data bahasa', 'initializing api': 'Menyiapkan', 'recognizing text': 'Membaca struk' };
+  document.querySelector('.cam-btn')?.classList.add('busy');
+  try {
+    const { scanReceipt } = await import('./scan.js');
+    const r = await scanReceipt(file, (m) => {
+      const el = status();
+      if (el) el.textContent = `${label[m.status] ?? 'Memproses'}… ${Math.round((m.progress ?? 0) * 100)}%`;
+    });
+    if (!r.total) {
+      toast('Total di struk tidak terbaca. Coba foto lebih dekat dan terang.');
+    } else {
+      toast('Struk terbaca. Cek dulu, lalu pilih akun dan Simpan.');
+    }
+    ui.draft = emptyDraft();
+    updateDraft(receiptToSentence(r));
+    if (r.date && ui.draft.fields) { ui.draft.fields.date = r.date; ui.draft.touched.add('date'); }
+  } catch (err) {
+    toast(err.message || 'Gagal membaca struk');
+  } finally {
+    scanning = false;
+    if (ui.tab === 'home') render();
+  }
 }
 
 // ---------- riwayat ----------
@@ -516,6 +549,9 @@ view.addEventListener('change', async (e) => {
     if (v > 0) state.budgets[el.dataset.budget] = v; else delete state.budgets[el.dataset.budget];
     persist();
     render();
+  } else if (el.id === 'scan-input' && el.files[0]) {
+    handleScan(el.files[0]);
+    el.value = '';
   } else if (el.id === 'import-file' && el.files[0]) {
     try {
       state = importJson(await el.files[0].text());

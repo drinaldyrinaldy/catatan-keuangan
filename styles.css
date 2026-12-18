@@ -232,3 +232,12 @@ dialog h3 { margin: 0 0 12px; }
 .theme-opt { border: 2px solid var(--line); border-radius: 12px; padding: 8px; background: var(--bg); cursor: pointer; text-align: left; }
 .theme-opt.on { border-color: var(--brand); }
 .theme-opt i { display: block; height: 28px; border-radius: 8px; margin-bottom: 6px; }
+
+.composer-row { display: flex; gap: 8px; align-items: stretch; }
+.composer-row textarea { flex: 1; }
+.cam-btn {
+  flex: none; width: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: var(--brand); cursor: pointer;
+}
+.cam-btn.busy { opacity: .5; pointer-events: none; animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .25; } }

@@ -1,6 +1,6 @@
 // Service worker: simpan file aplikasi supaya bisa dibuka offline.
 // Naikkan VERSION setiap kali ada perubahan file supaya HP mengambil versi baru.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const FILES = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const FILES = [
   './src/parser.js',
   './src/store.js',
   './src/data.js',
+  './src/receipt.js',
+  './src/scan.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

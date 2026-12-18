@@ -13,3 +13,5 @@ misalnya `beli makan di solaria 20rb dari BCA`, lalu aplikasi menebak jenis, nom
 - `sw.js`, `manifest.webmanifest`, `icons/` — supaya bisa di-install di Android dan jalan offline
 
 Coba di komputer: `npx http-server .` lalu buka alamat yang muncul.
+- `src/receipt.js`, `src/scan.js` — scan struk: foto dibaca Tesseract (offline, tanpa AI) lalu diambil nama toko, total dan tanggal
+- `vendor/tesseract/` — salinan Tesseract.js 5.1.1 (Apache-2.0) beserta data bahasa Indonesia dan Inggris

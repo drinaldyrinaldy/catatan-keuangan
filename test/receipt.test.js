@@ -28,7 +28,7 @@ KEMBALI                   5.500
 Terima kasih`;
 
 test('struk restoran: total, nama, tanggal', () => {
-  assert.deepEqual(parseReceipt(solaria), { merchant: 'solaria', total: 104500, date: '2026-12-18' });
+  assert.deepEqual(parseReceipt(solaria), { merchant: 'solaria', total: 104500, date: '2026-12-18', payment: null });
 });
 
 test('struk minimarket dengan GRAND TOTAL dan baris pembayaran', () => {
@@ -104,4 +104,13 @@ Total Belanja Rp266.000
 Total Pembayaran Rp266.000`);
   assert.equal(r.merchant, 'tokopedia');
   assert.equal(r.total, 266000);
+});
+
+test('cara bayar dari struk jadi akun', () => {
+  const shopee = parseReceipt(`Rincian Pesanan\nVoucher Shopee -Rp10.000\nTotal Pesanan Rp181.000\nMetode Pembayaran ShopeePay`);
+  const t = parseTransaction(receiptToSentence(shopee));
+  assert.equal(t.accountId, 'shopeepay');
+  assert.equal(t.categoryId, 'belanja');
+  const indo = parseReceipt(`INDOMARET\nGRAND TOTAL : 23.500\nDEBIT BCA : 23.500`);
+  assert.equal(parseTransaction(receiptToSentence(indo)).accountId, 'bca');
 });

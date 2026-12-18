@@ -95,10 +95,17 @@ export function parseReceipt(text) {
     }
   }
 
-  return { merchant, total, date };
+  // Cara bayar (misalnya "Metode Pembayaran ShopeePay", "DEBIT BCA") untuk menebak akun.
+  const payLine = lines.find((l) => /(metode\s*pembayaran|dibayar\s*(dengan|pakai|via)|bayar\s*(pakai|via)|^debit|^kartu\s*debit|^qris)/i.test(l));
+  const payment = payLine
+    ? payLine.replace(/(metode\s*pembayaran|dibayar\s*(dengan|pakai|via)|bayar\s*(pakai|via))\s*:?/i, '').replace(/[\d.,:]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() || null
+    : null;
+
+  return { merchant, total, date, payment };
 }
 
 // Kalimat untuk kolom ketik, misalnya "solaria 85000".
-export function receiptToSentence({ merchant, total }) {
-  return [merchant ? `beli di ${merchant}` : 'belanja', total ? String(total) : ''].filter(Boolean).join(' ');
+export function receiptToSentence({ merchant, total, payment }) {
+  return [merchant ? `beli di ${merchant}` : 'belanja', total ? String(total) : '', payment ? `dari ${payment}` : '']
+    .filter(Boolean).join(' ');
 }

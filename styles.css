@@ -184,7 +184,9 @@ dialog h3 { margin: 0 0 12px; }
   color: #fff; border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 12px;
   box-shadow: 0 6px 18px var(--hero-shadow);
 }
-.hero small { opacity: .8; }
+.hero { cursor: pointer; user-select: none; }
+.hero small { opacity: .85; display: flex; justify-content: space-between; }
+.hero .eye { font-size: 12px; opacity: .9; }
 .hero-amount { color: var(--hero-accent); font-size: 30px; font-weight: 700; letter-spacing: -.01em; margin: 2px 0; }
 .hero-sub { font-size: 13px; opacity: .8; }
 

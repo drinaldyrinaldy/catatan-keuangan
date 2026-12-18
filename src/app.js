@@ -14,6 +14,7 @@ const ui = {
   month: monthKey(today()),
   draft: emptyDraft(),
   filters: { account: '', category: '' },
+  showBalance: false, // saldo utama disembunyikan setiap kali aplikasi dibuka
 };
 
 function emptyDraft() {
@@ -155,9 +156,9 @@ function renderHome() {
   const maxCat = topCats[0]?.[1] ?? 1;
 
   return `
-  <section class="hero">
-    <small>Total saldo</small>
-    <div class="hero-amount">${rp(total)}</div>
+  <section class="hero" data-action="toggle-balance" role="button" aria-label="${ui.showBalance ? 'Sembunyikan' : 'Tampilkan'} saldo">
+    <small>Total saldo <span class="eye">${ui.showBalance ? '🙈 sembunyikan' : '👁 ketuk untuk lihat'}</span></small>
+    <div class="hero-amount">${ui.showBalance ? rp(total) : 'Rp •••••••'}</div>
     <div class="hero-sub">${state.accounts.length} akun · ${esc(monthLabel(ui.month))}</div>
   </section>
 
@@ -554,6 +555,8 @@ view.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]');
   if (!action) return;
   switch (action.dataset.action) {
+    case 'toggle-balance':
+      ui.showBalance = !ui.showBalance; render(); break;
     case 'skip-setup':
       state.setupDone = true; persist(); render(); break;
     case 'save-initial':

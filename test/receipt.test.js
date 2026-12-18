@@ -75,3 +75,33 @@ test('hasil scan diteruskan ke pembaca kalimat', () => {
   assert.equal(t.amount, 104500);
   assert.equal(t.categoryId, 'makan');
 });
+
+test('screenshot pesanan Shopee', () => {
+  const r = parseReceipt(`14:05 4G 78%
+Rincian Pesanan
+Pesanan Selesai
+Toko Official Store XYZ
+Kaos Polos Cotton Combed 30s
+x2 Rp89.000
+Subtotal untuk Produk Rp178.000
+Subtotal Pengiriman Rp12.000
+Biaya Layanan Rp1.000
+Voucher Shopee -Rp10.000
+Total Pesanan Rp181.000
+Metode Pembayaran ShopeePay
+No. Pesanan 241218ABCDEF`);
+  assert.equal(r.merchant, 'shopee');
+  assert.equal(r.total, 181000);
+});
+
+test('screenshot Tokopedia dengan Total Pembayaran', () => {
+  const r = parseReceipt(`Detail Transaksi
+tokopedia
+Total Harga (3 Barang) Rp250.000
+Total Ongkos Kirim Rp15.000
+Biaya Jasa Aplikasi Rp1.000
+Total Belanja Rp266.000
+Total Pembayaran Rp266.000`);
+  assert.equal(r.merchant, 'tokopedia');
+  assert.equal(r.total, 266000);
+});

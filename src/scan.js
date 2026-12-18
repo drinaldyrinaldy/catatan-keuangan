@@ -42,8 +42,13 @@ async function prepare(file) {
   ctx.drawImage(bmp, 0, 0, c.width, c.height);
   const img = ctx.getImageData(0, 0, c.width, c.height);
   const d = img.data;
+  // Screenshot mode gelap (teks terang di latar gelap): dibalik supaya teks jadi gelap.
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 400) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const invert = sum / (d.length / 400) < 110;
   for (let i = 0; i < d.length; i += 4) {
-    const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (invert) g = 255 - g;
     const v = Math.max(0, Math.min(255, (g - 128) * 1.5 + 128));
     d[i] = d[i + 1] = d[i + 2] = v;
   }

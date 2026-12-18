@@ -4,11 +4,12 @@ const TOTAL_LABELS = [
   // urutan = prioritas
   /grand\s*t[o0]ta[l1]/i,
   /t[o0]ta[l1]\s*(bayar|pembayaran|tagihan|belanja|harga|akhir)/i,
+  /t[o0]ta[l1]\s*(pesanan|order|transaksi|tagihan)/i,
   /(jumlah|jml)\s*(bayar|tagihan|total)/i,
   /tota[l1]\s*(rp|idr)?\s*[:.]?/i,
   /(amount\s*due|net\s*total|tagihan|jumlah)/i,
 ];
-const NOT_TOTAL = /(sub\s*-?\s*t[o0]ta[l1]|total\s*(item|qty|disk|diskon|hemat|potongan|pajak|ppn|tax|poin)|kembali|change|tunai|cash|debit|kredit|card|ovo|gopay|dana|qris|bayar\s*:|hemat|disc)/i;
+const NOT_TOTAL = /(sub\s*-?\s*t[o0]ta[l1]|total\s*(item|qty|produk|disk|diskon|hemat|potongan|pajak|ppn|tax|poin|ongkos|ongkir|biaya)|ongkos\s*kirim|ongkir|biaya\s*(layanan|penanganan|jasa|admin)|voucher|kembali|change|tunai|cash|debit|kredit|card|ovo|gopay|dana|qris|bayar\s*:|hemat|disc)/i;
 const SKIP_MERCHANT = /(struk|receipt|nota|invoice|jl\.?|jalan|telp|tlp|phone|npwp|no\.|kasir|cashier|tanggal|tgl|date|www|http|@|\d{4,}|pt\.?\s*$|cabang|branch|selamat|welcome|terima kasih)/i;
 
 // "85.000", "85,000", "Rp 1.250.000,00", "85000" -> angka rupiah
@@ -39,6 +40,14 @@ function cleanMerchant(line) {
     .trim();
 }
 
+// Toko online / aplikasi: dikenali di mana saja di teks (screenshot tidak selalu diawali nama toko).
+const PLATFORMS = [
+  ['shopeefood', /shopee\s*food/i], ['tokopedia', /tokopedia/i], ['lazada', /lazada/i],
+  ['blibli', /blibli/i], ['tiktok shop', /tiktok\s*shop/i], ['shopee', /shopee(?!\s*pay)/i], ['gofood', /go\s*food/i], ['grabfood', /grab\s*food/i],
+  ['gojek', /gojek|goride|gocar/i], ['grab', /\bgrab\b/i], ['traveloka', /traveloka/i], ['tiket.com', /tiket\.com/i],
+  ['alfamart', /alfamart/i], ['indomaret', /indomaret/i],
+];
+
 export function parseReceipt(text) {
   const lines = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
@@ -62,9 +71,9 @@ export function parseReceipt(text) {
     total = cands.length ? Math.max(...cands.filter((n) => n < 1e9)) : null;
   }
 
-  // Nama toko: baris awal pertama yang berupa nama, bukan alamat/nomor.
-  let merchant = null;
-  for (const line of lines.slice(0, 6)) {
+  // Nama toko: platform yang dikenali, atau baris awal pertama yang berupa nama.
+  let merchant = PLATFORMS.find(([, re]) => re.test(text))?.[0] ?? null;
+  for (const line of merchant ? [] : lines.slice(0, 6)) {
     const c = cleanMerchant(line);
     const letters = (c.match(/[A-Za-z]/g) ?? []).length;
     if (letters >= 3 && letters / c.length > 0.6 && !SKIP_MERCHANT.test(line)) {

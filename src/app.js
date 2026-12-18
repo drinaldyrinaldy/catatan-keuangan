@@ -170,9 +170,13 @@ function renderHome() {
   <section class="card composer">
     <div class="composer-row">
       <textarea id="input" rows="2" placeholder='Contoh: beli makan di solaria 20rb dari BCA' enterkeyhint="done">${esc(ui.draft.text)}</textarea>
-      <label class="cam-btn" aria-label="Scan struk" title="Scan struk">📷<input type="file" id="scan-input" accept="image/*" capture="environment" hidden></label>
+      <button type="button" class="cam-btn" data-action="scan-menu" aria-label="Scan struk" title="Scan struk">📷</button>
     </div>
-    <p class="hint" id="scan-status">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter. Atau ketuk 📷 untuk scan struk.</p>
+    <div class="scan-menu" ${ui.scanMenu ? '' : 'hidden'}>
+      <label>📷 Foto struk<input type="file" class="scan-file" accept="image/*" capture="environment" hidden></label>
+      <label>🖼️ Ambil dari galeri / screenshot<input type="file" class="scan-file" accept="image/*" hidden></label>
+    </div>
+    <p class="hint" id="scan-status">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter. Atau ketuk 📷 untuk scan struk atau screenshot pesanan online.</p>
     <div id="preview"></div>
   </section>
 
@@ -573,7 +577,9 @@ view.addEventListener('change', async (e) => {
     if (v > 0) state.budgets[el.dataset.budget] = v; else delete state.budgets[el.dataset.budget];
     persist();
     render();
-  } else if (el.id === 'scan-input' && el.files[0]) {
+  } else if (el.classList.contains('scan-file') && el.files[0]) {
+    ui.scanMenu = false;
+    $('.scan-menu')?.setAttribute('hidden', '');
     handleScan(el.files[0]);
     el.value = '';
   } else if (el.id === 'import-file' && el.files[0]) {
@@ -615,6 +621,10 @@ view.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]');
   if (!action) return;
   switch (action.dataset.action) {
+    case 'scan-menu':
+      ui.scanMenu = !ui.scanMenu;
+      $('.scan-menu')?.toggleAttribute('hidden', !ui.scanMenu);
+      break;
     case 'toggle-balance':
       ui.showBalance = !ui.showBalance; render(); break;
     case 'skip-setup':

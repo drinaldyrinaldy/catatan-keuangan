@@ -244,3 +244,11 @@ dialog h3 { margin: 0 0 12px; }
 
 .receipt-thumb { display: block; width: 100%; max-height: 180px; object-fit: cover; object-position: top; border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--line); }
 dialog { max-height: 92vh; overflow-y: auto; }
+
+.scan-menu { display: grid; gap: 6px; margin-top: 8px; }
+.scan-menu[hidden] { display: none; }
+.scan-menu label {
+  padding: 11px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
+  cursor: pointer; font-weight: 600;
+}
+.cam-btn { border: 0; }

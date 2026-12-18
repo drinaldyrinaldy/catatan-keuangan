@@ -5,6 +5,7 @@ import {
   load, save, newId, monthKey, balances, monthSummary, budgetStatus, exportJson, importJson,
 } from './store.js';
 
+const APP_VERSION = '1.12 (18 Des 2026)';
 let state = load();
 const today = () => {
   const d = new Date();
@@ -516,6 +517,10 @@ function renderSettings() {
         <button class="btn" data-action="export">Unduh backup</button>
         <label class="btn ghost">Pulihkan dari file<input type="file" id="import-file" accept="application/json,.json" hidden></label>
       </div>
+    </section>
+    <section class="card">
+      <h2>Versi aplikasi</h2>
+      <p class="hint" style="margin-top:0">${APP_VERSION} · tutup lalu buka lagi aplikasinya untuk mengambil versi terbaru.</p>
     </section>
     <section class="card">
       <h2>Hapus semua data</h2>

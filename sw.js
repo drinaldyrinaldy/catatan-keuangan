@@ -1,6 +1,6 @@
 // Service worker: simpan file aplikasi supaya bisa dibuka offline.
 // Naikkan VERSION setiap kali ada perubahan file supaya HP mengambil versi baru.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const FILES = [
   './',
   './index.html',
@@ -32,7 +32,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    // no-cache: selalu cek ke server dulu supaya update langsung masuk, bukan versi lama dari cache browser.
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));

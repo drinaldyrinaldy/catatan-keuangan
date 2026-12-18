@@ -27,7 +27,7 @@ const rp = (n) => (n < 0 ? '-' : '') + 'Rp' + Math.abs(Math.round(n || 0)).toLoc
 const accName = (id) => state.accounts.find((a) => a.id === id)?.name ?? '?';
 const allCats = () => [...state.incomeCategories, ...state.expenseCategories];
 const catName = (id) => allCats().find((c) => c.id === id)?.name ?? '-';
-const CHART_COLORS = ['#0f766e', '#2563eb', '#d97706', '#db2777', '#7c3aed'];
+const CHART_COLORS = ['#4f46e5', '#ec4899', '#f59e0b', '#06b6d4', '#8b5cf6'];
 const catIcon = (id) => allCats().find((c) => c.id === id)?.icon
   ?? [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].find((c) => c.id === id)?.icon ?? '📦';
 

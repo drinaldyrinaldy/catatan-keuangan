@@ -8,7 +8,7 @@ export const ACCOUNTS = [
   { id: 'mandiri', name: 'Mandiri', kind: 'bank', aliases: ['mandiri', 'livin'], logo: { domain: 'bankmandiri.co.id', bg: '#003D79', fg: '#FFB700', text: 'mdr' } },
   { id: 'shopeepay', name: 'ShopeePay', kind: 'ewallet', aliases: ['shopeepay', 'shopee pay', 'spay'], logo: { domain: 'shopeepay.co.id', bg: '#EE4D2D', fg: '#fff', text: 'SP' } },
   { id: 'gopay', name: 'GoPay', kind: 'ewallet', aliases: ['gopay', 'go pay', 'gojek pay'], logo: { domain: 'gopay.co.id', bg: '#00AED6', fg: '#fff', text: 'GP' } },
-  { id: 'cash', name: 'Cash', kind: 'cash', aliases: ['cash', 'tunai', 'uang tunai', 'dompet'], logo: { bg: '#15803d', fg: '#fff', text: '💵' } },
+  { id: 'cash', name: 'Cash', kind: 'cash', aliases: ['cash', 'tunai', 'uang tunai', 'dompet'], logo: { bg: '#334155', fg: '#fff', text: '💵' } },
 ];
 
 export const INCOME_CATEGORIES = [

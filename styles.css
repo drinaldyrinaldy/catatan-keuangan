@@ -241,3 +241,6 @@ dialog h3 { margin: 0 0 12px; }
 }
 .cam-btn.busy { opacity: .5; pointer-events: none; animation: pulse 1s infinite alternate; }
 @keyframes pulse { to { opacity: .25; } }
+
+.receipt-thumb { display: block; width: 100%; max-height: 180px; object-fit: cover; object-position: top; border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--line); }
+dialog { max-height: 92vh; overflow-y: auto; }

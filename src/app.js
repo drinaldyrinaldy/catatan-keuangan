@@ -304,14 +304,26 @@ async function handleScan(file) {
       const el = status();
       if (el) el.textContent = `${label[m.status] ?? 'Memproses'}… ${Math.round((m.progress ?? 0) * 100)}%`;
     });
-    if (!r.total) {
-      toast('Total di struk tidak terbaca. Coba foto lebih dekat dan terang.');
-    } else {
-      toast('Struk terbaca. Cek dulu, lalu pilih akun dan Simpan.');
-    }
-    ui.draft = emptyDraft();
-    updateDraft(receiptToSentence(r));
-    if (r.date && ui.draft.fields) { ui.draft.fields.date = r.date; ui.draft.touched.add('date'); }
+    const sentence = receiptToSentence(r);
+    const p = parseTransaction(sentence, {
+      accounts: state.accounts, incomeCategories: state.incomeCategories,
+      expenseCategories: state.expenseCategories, learned: state.learned,
+    });
+    const guessed = p.type === 'expense' ? p.categoryId : 'lain-lain';
+    openTxForm({ ...p, type: 'expense', categoryId: guessed, accountId: p.accountId ?? p.fromAccountId, date: r.date ?? p.date, note: r.merchant ? `Struk ${r.merchant}` : 'Struk belanja' }, {
+      title: r.total ? 'Konfirmasi struk' : 'Total tidak terbaca, isi manual',
+      photo: URL.createObjectURL(file),
+      saveLabel: 'Simpan ke catatan',
+      onSave(clean) {
+        if (clean.categoryId !== guessed) {
+          state.learned = learnCategory(state.learned, sentence, clean.type, clean.categoryId, { accounts: state.accounts });
+        }
+        state.transactions.push({ ...clean, id: newId(), createdAt: Date.now() });
+        persist();
+        toast(`Tersimpan: ${catName(clean.categoryId)} ${rp(clean.amount)}`);
+        render();
+      },
+    });
   } catch (err) {
     toast(err.message || 'Gagal membaca struk');
   } finally {
@@ -343,32 +355,34 @@ function renderHistory() {
     </section>`;
 }
 
-function openEdit(id) {
-  const t = state.transactions.find((x) => x.id === id);
-  if (!t) return;
+// Dialog isian transaksi, dipakai untuk ubah transaksi dan konfirmasi hasil scan struk.
+function openTxForm(initial, { title, photo, saveLabel = 'Simpan', onSave, onDelete }) {
   const dlg = $('#edit-dialog');
-  let f = { ...t };
+  const f = { ...initial };
   const draw = () => {
     const errors = validate(f);
-    dlg.innerHTML = `<h3>Ubah transaksi</h3>
+    const warn = budgetWarning(f, initial.id);
+    dlg.innerHTML = `<h3>${esc(title)}</h3>
+      ${photo ? `<img class="receipt-thumb" src="${photo}" alt="Foto struk">` : ''}
       <div class="preview">
         <div class="type-switch">
           ${[['expense', 'Pengeluaran'], ['income', 'Pemasukan'], ['transfer', 'Transfer']]
             .map(([ty, l]) => `<button type="button" data-type="${ty}" class="${f.type === ty ? 'on' : ''}">${l}</button>`).join('')}
         </div>
-        <div class="row"><label>Nominal</label><input type="number" inputmode="numeric" data-field="amount" value="${f.amount ?? ''}"></div>
+        <div class="row ${!f.amount ? 'missing' : ''}"><label>Nominal</label><input type="number" inputmode="numeric" data-field="amount" value="${f.amount ?? ''}" placeholder="0"></div>
         ${f.type === 'transfer' ? `
-          <div class="row"><label>Dari</label><select data-field="fromAccountId">${accountOptions(f.fromAccountId)}</select></div>
-          <div class="row"><label>Ke</label><select data-field="toAccountId">${accountOptions(f.toAccountId)}</select></div>` : `
-          <div class="row"><label>Akun</label><select data-field="accountId">${accountOptions(f.accountId)}</select></div>
+          <div class="row ${!f.fromAccountId ? 'missing' : ''}"><label>Dari</label><select data-field="fromAccountId">${accountOptions(f.fromAccountId)}</select></div>
+          <div class="row ${!f.toAccountId ? 'missing' : ''}"><label>Ke</label><select data-field="toAccountId">${accountOptions(f.toAccountId)}</select></div>` : `
+          <div class="row ${!f.accountId ? 'missing' : ''}"><label>Akun</label><select data-field="accountId">${accountOptions(f.accountId)}</select></div>
           <div class="row"><label>Kategori</label><select data-field="categoryId">${categoryOptions(f.type, f.categoryId)}</select></div>`}
         <div class="row"><label>Tanggal</label><input type="date" data-field="date" value="${f.date}"></div>
         <div class="row"><label>Catatan</label><input type="text" data-field="note" value="${esc(f.note)}"></div>
-        ${errors.map((e) => `<div class="alert error">${esc(e)}</div>`).join('')}
+        ${errors.map((e) => `<div class="alert error">${esc(e.replace('tulis di kalimat (misalnya "dari BCA") atau pilih di atas', 'pilih di atas'))}</div>`).join('')}
+        ${warn ? `<div class="alert warn">${esc(warn)}</div>` : ''}
         <div class="actions">
-          <button class="btn" data-act="save" ${errors.length ? 'disabled' : ''}>Simpan</button>
+          <button class="btn" data-act="save" ${errors.length ? 'disabled' : ''}>${esc(saveLabel)}</button>
           <button class="btn ghost" data-act="cancel">Batal</button>
-          <button class="btn danger" data-act="delete" style="margin-left:auto">Hapus</button>
+          ${onDelete ? '<button class="btn danger" data-act="delete" style="margin-left:auto">Hapus</button>' : ''}
         </div>
       </div>`;
   };
@@ -389,33 +403,19 @@ function openEdit(id) {
       }
       return;
     }
-    const act = e.target.closest('[data-act]')?.dataset.act;
+    const btn = e.target.closest('[data-act]');
+    const act = btn?.dataset.act;
     if (act === 'cancel') dlg.close();
     if (act === 'save' && !validate(f).length) {
       const clean = { ...f, amount: Number(f.amount) };
       if (clean.type === 'transfer') { clean.accountId = null; clean.categoryId = null; }
       else { clean.fromAccountId = null; clean.toAccountId = null; }
-      if (clean.type !== 'transfer' && clean.categoryId !== t.categoryId) {
-        state.learned = learnCategory(state.learned, clean.note, clean.type, clean.categoryId, { accounts: state.accounts });
-      }
-      Object.assign(t, clean);
-      persist();
       dlg.close();
-      toast('Perubahan disimpan');
-      render();
+      onSave(clean);
     }
     if (act === 'delete') {
-      const btn = e.target.closest('[data-act]');
-      if (btn.dataset.confirm) {
-        state.transactions = state.transactions.filter((x) => x.id !== id);
-        persist();
-        dlg.close();
-        toast('Transaksi dihapus');
-        render();
-      } else {
-        btn.dataset.confirm = '1';
-        btn.textContent = 'Yakin hapus?';
-      }
+      if (btn.dataset.confirm) { dlg.close(); onDelete(); }
+      else { btn.dataset.confirm = '1'; btn.textContent = 'Yakin hapus?'; }
     }
   };
   dlg.onchange = (e) => {
@@ -424,7 +424,31 @@ function openEdit(id) {
     f[el.dataset.field] = el.dataset.field === 'amount' ? Number(el.value) : el.value || null;
     draw();
   };
+  dlg.onclose = () => { if (photo) URL.revokeObjectURL(photo); };
   dlg.showModal();
+}
+
+function openEdit(id) {
+  const t = state.transactions.find((x) => x.id === id);
+  if (!t) return;
+  openTxForm(t, {
+    title: 'Ubah transaksi',
+    onSave(clean) {
+      if (clean.type !== 'transfer' && clean.categoryId !== t.categoryId) {
+        state.learned = learnCategory(state.learned, clean.note, clean.type, clean.categoryId, { accounts: state.accounts });
+      }
+      Object.assign(t, clean);
+      persist();
+      toast('Perubahan disimpan');
+      render();
+    },
+    onDelete() {
+      state.transactions = state.transactions.filter((x) => x.id !== id);
+      persist();
+      toast('Transaksi dihapus');
+      render();
+    },
+  });
 }
 
 // ---------- budget ----------

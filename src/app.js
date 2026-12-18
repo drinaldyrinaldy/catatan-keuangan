@@ -27,7 +27,13 @@ const rp = (n) => (n < 0 ? '-' : '') + 'Rp' + Math.abs(Math.round(n || 0)).toLoc
 const accName = (id) => state.accounts.find((a) => a.id === id)?.name ?? '?';
 const allCats = () => [...state.incomeCategories, ...state.expenseCategories];
 const catName = (id) => allCats().find((c) => c.id === id)?.name ?? '-';
-const CHART_COLORS = ['#4f46e5', '#ec4899', '#f59e0b', '#06b6d4', '#8b5cf6'];
+const THEMES = {
+  navy: { name: 'Navy & Emas', top: '#0b1d4f', swatch: 'linear-gradient(135deg,#0b1d4f,#1e3a8a 70%,#fbbf24)', chart: ['#1e3a8a', '#f59e0b', '#3b82f6', '#e11d48', '#94a3b8'] },
+  noir: { name: 'Gelap & Oranye', top: '#0c0c0f', swatch: 'linear-gradient(135deg,#17171c 50%,#ff7a1a)', chart: ['#ff7a1a', '#38bdf8', '#fbbf24', '#fb7185', '#a3a3b0'] },
+  ocean: { name: 'Biru Laut', top: '#075985', swatch: 'linear-gradient(135deg,#075985,#0ea5e9)', chart: ['#0369a1', '#f59e0b', '#0ea5e9', '#e11d48', '#6366f1'] },
+  sunset: { name: 'Sunset Coral', top: '#c2410c', swatch: 'linear-gradient(135deg,#f97316,#be123c)', chart: ['#e2552d', '#2563eb', '#f59e0b', '#be123c', '#9333ea'] },
+};
+const theme = () => THEMES[state.theme] ?? THEMES.navy;
 const catIcon = (id) => allCats().find((c) => c.id === id)?.icon
   ?? [...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].find((c) => c.id === id)?.icon ?? '📦';
 
@@ -183,7 +189,7 @@ function renderHome() {
         <span class="tx-icon">${catIcon(id)}</span>
         <div class="top-body">
           <div class="top"><span>${esc(catName(id))}</span><b>${rp(v)}</b></div>
-          <div class="bar"><i style="width:${(v / maxCat) * 100}%;background:${CHART_COLORS[i]}"></i></div>
+          <div class="bar"><i style="width:${(v / maxCat) * 100}%;background:${theme().chart[i]}"></i></div>
           <small>${Math.round((v / sum.expense) * 100)}% dari total pengeluaran</small>
         </div>
       </div>`).join('') : '<p class="empty">Belum ada pengeluaran bulan ini.</p>'}
@@ -418,6 +424,13 @@ function renderBudget() {
 // ---------- pengaturan ----------
 function renderSettings() {
   return `<section class="card">
+      <h2>Tema</h2>
+      <div class="themes">
+        ${Object.entries(THEMES).map(([id, t]) => `<button class="theme-opt ${(state.theme ?? 'navy') === id ? 'on' : ''}" data-theme-pick="${id}">
+          <i style="background:${t.swatch}"></i>${esc(t.name)}</button>`).join('')}
+      </div>
+    </section>
+    <section class="card">
       <h2>Saldo awal</h2>
       <p class="hint" style="margin-top:0">Saldo tiap akun sebelum mulai mencatat.</p>
       <div class="form">
@@ -450,6 +463,8 @@ function renderSettings() {
 
 // ---------- render & events ----------
 function render() {
+  document.documentElement.dataset.theme = state.theme ?? 'navy';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme().top);
   $('#month-label').textContent = monthLabel(ui.month);
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === ui.tab));
   const views = { home: renderHome, history: renderHistory, budget: renderBudget, settings: renderSettings };
@@ -531,6 +546,8 @@ view.addEventListener('click', (e) => {
   if (e.target.closest('#save-btn')) { saveDraft(); return; }
   const li = e.target.closest('.tx-list li');
   if (li) { openEdit(li.dataset.id); return; }
+  const pick = e.target.closest('[data-theme-pick]');
+  if (pick) { state.theme = pick.dataset.themePick; persist(); render(); return; }
   const go = e.target.closest('[data-goto]');
   if (go) { goto(go.dataset.goto); return; }
 

@@ -170,13 +170,13 @@ function renderHome() {
   <section class="card composer">
     <div class="composer-row">
       <textarea id="input" rows="2" placeholder='Contoh: beli makan di solaria 20rb dari BCA' enterkeyhint="done">${esc(ui.draft.text)}</textarea>
-      <button type="button" class="cam-btn" data-action="scan-menu" aria-label="Scan struk" title="Scan struk">📷</button>
+      <button type="button" class="cam-btn" data-action="scan-menu" aria-label="Scan struk" title="Scan struk"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     </div>
     <div class="scan-menu" ${ui.scanMenu ? '' : 'hidden'}>
-      <label>📷 Foto struk<input type="file" class="scan-file" accept="image/*" capture="environment" hidden></label>
-      <label>🖼️ Ambil dari galeri / screenshot<input type="file" class="scan-file" accept="image/*" hidden></label>
+      <label><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto struk<input type="file" class="scan-file" accept="image/*" capture="environment" hidden></label>
+      <label><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.5"/><path d="m20 15-4.5-4.5L6 20"/></svg>Ambil dari galeri / screenshot<input type="file" class="scan-file" accept="image/*" hidden></label>
     </div>
-    <p class="hint" id="scan-status">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter. Atau ketuk 📷 untuk scan struk atau screenshot pesanan online.</p>
+    <p class="hint" id="scan-status">Ketik pemasukan, pengeluaran atau transfer dalam satu kalimat, lalu Enter. Atau ketuk ikon kamera untuk scan struk atau screenshot pesanan online.</p>
     <div id="preview"></div>
   </section>
 
